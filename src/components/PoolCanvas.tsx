@@ -2,6 +2,8 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { gameConfig } from "@/config/game";
+import type { CueStats } from "@/config/catalog";
+import { cueStatsFromSlug } from "@/config/catalog";
 import {
   allStopped,
   canPlaceCue,
@@ -23,9 +25,13 @@ export type PoolCanvasHandle = {
   getShotLogs: () => ShotLog[];
 };
 
+type TableTheme = { feltColor: number; railAccent: number };
+
 type Props = {
   tableLabel: string;
   power: number;
+  cueStats?: CueStats;
+  tableTheme?: TableTheme;
   selectedPocket: number | null;
   locked: boolean;
   onAim: (ready: boolean) => void;
@@ -130,7 +136,8 @@ export const PoolCanvas = forwardRef<PoolCanvasHandle, Props>(function PoolCanva
           this.elapsed = 0;
           this.shotLogs.push(createShotLog(this.balls, this.aim, power));
           propsRef.current.onShotStart(this.balls.map((ball) => ({ ...ball, position: { ...ball.position }, velocity: { ...ball.velocity } })));
-          shootCue(this.balls, this.aim, power);
+          const stats = propsRef.current.cueStats ?? cueStatsFromSlug("starter-gild");
+          shootCue(this.balls, this.aim, power, stats.powerMaxMultiplier);
           this.aimed = false;
           propsRef.current.onAim(false);
         }
@@ -168,12 +175,14 @@ export const PoolCanvas = forwardRef<PoolCanvasHandle, Props>(function PoolCanva
 
         draw() {
           const g = this.graphics;
+          const theme = propsRef.current.tableTheme ?? { feltColor: 0x0b493e, railAccent: 0xcaa94e };
+          const aimLength = (propsRef.current.cueStats ?? cueStatsFromSlug("starter-gild")).aimLineLength;
           g.clear();
           g.fillStyle(0x17130d).fillRoundedRect(0, 0, 900, 500, 35);
-          g.lineStyle(5, 0xcaa94e, 0.75).strokeRoundedRect(12, 12, 876, 476, 29);
+          g.lineStyle(5, theme.railAccent, 0.75).strokeRoundedRect(12, 12, 876, 476, 29);
           g.fillStyle(0x322314).fillRoundedRect(25, 25, 850, 450, 24);
-          g.fillStyle(0x0b493e).fillRoundedRect(43, 43, 814, 414, 14);
-          g.lineStyle(2, 0x2c7a69, 0.35);
+          g.fillStyle(theme.feltColor).fillRoundedRect(43, 43, 814, 414, 14);
+          g.lineStyle(2, theme.feltColor + 0x1a1a1a, 0.35);
           g.lineBetween(225, 44, 225, 456);
           for (const pocket of POCKETS) g.fillStyle(0x050505).fillCircle(pocket.x, pocket.y, 25);
           if (propsRef.current.selectedPocket !== null) {
@@ -201,7 +210,12 @@ export const PoolCanvas = forwardRef<PoolCanvasHandle, Props>(function PoolCanva
             const magnitude = Math.hypot(this.aim.x, this.aim.y) || 1;
             const nx = this.aim.x / magnitude;
             const ny = this.aim.y / magnitude;
-            g.lineStyle(2, 0xf2d777, 0.7).lineBetween(cue.position.x + nx * 16, cue.position.y + ny * 16, cue.position.x + nx * 105, cue.position.y + ny * 105);
+            g.lineStyle(2, 0xf2d777, 0.7).lineBetween(
+              cue.position.x + nx * 16,
+              cue.position.y + ny * 16,
+              cue.position.x + nx * aimLength,
+              cue.position.y + ny * aimLength,
+            );
             const pull = 24 + propsRef.current.power * 42;
             g.lineStyle(7, 0xc89b48, 1).lineBetween(cue.position.x - nx * pull, cue.position.y - ny * pull, cue.position.x - nx * (pull + 156), cue.position.y - ny * (pull + 156));
           }

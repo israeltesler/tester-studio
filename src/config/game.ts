@@ -1,5 +1,8 @@
+import { economyConfig } from "./economy";
+
 export const gameConfig = {
   brand: { en: "Golden Break", he: "שבירת זהב" },
+  economy: economyConfig,
   defaultLocale: "he" as const,
   turnSeconds: 45,
   rules: {
