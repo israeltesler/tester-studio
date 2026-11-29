@@ -6,10 +6,12 @@ import {
   allStopped,
   canPlaceCue,
   createRack,
+  createShotLog,
   DeterministicPhysics,
   POCKETS,
   shootCue,
   type Ball,
+  type ShotLog,
   type Vec2,
 } from "@/game/physics";
 import type { ShotReport } from "@/game/rules";
@@ -18,10 +20,13 @@ export type PoolCanvasHandle = {
   shoot: (power: number) => void;
   enableBallInHand: (breakPlacement?: boolean) => void;
   getBalls: () => Ball[];
+  getShotLogs: () => ShotLog[];
 };
 
 type Props = {
   tableLabel: string;
+  power: number;
+  selectedPocket: number | null;
   locked: boolean;
   onAim: (ready: boolean) => void;
   onShotStart: (balls: Ball[]) => void;
@@ -42,6 +47,7 @@ export const PoolCanvas = forwardRef<PoolCanvasHandle, Props>(function PoolCanva
     aimed: boolean;
     placement: boolean;
     breakPlacement: boolean;
+    shotLogs: ShotLog[];
     fire: (power: number) => void;
   } | null>(null);
   const propsRef = useRef(props);
@@ -60,6 +66,11 @@ export const PoolCanvas = forwardRef<PoolCanvasHandle, Props>(function PoolCanva
       sceneRef.current.breakPlacement = breakPlacement;
     },
     getBalls: () => sceneRef.current?.balls.map((ball) => ({ ...ball, position: { ...ball.position }, velocity: { ...ball.velocity } })) ?? [],
+    getShotLogs: () => sceneRef.current?.shotLogs.map((log) => ({
+      ...log,
+      direction: { ...log.direction },
+      initialBalls: log.initialBalls.map((ball) => ({ ...ball, position: { ...ball.position }, velocity: { ...ball.velocity } })),
+    })) ?? [],
   }), []);
 
   useEffect(() => {
@@ -78,7 +89,8 @@ export const PoolCanvas = forwardRef<PoolCanvasHandle, Props>(function PoolCanva
         placement = true;
         breakPlacement = true;
         shotActive = false;
-        report: ShotReport = { firstContact: null, potted: [], pocketByBall: {}, railAfterContact: false, scratch: false };
+        shotLogs: ShotLog[] = [];
+        report: ShotReport = { firstContact: null, potted: [], pocketByBall: {}, railAfterContact: false, railBallsAfterContact: [], scratch: false };
         elapsed = 0;
 
         create() {
@@ -101,7 +113,7 @@ export const PoolCanvas = forwardRef<PoolCanvasHandle, Props>(function PoolCanva
             }
             return;
           }
-          if (propsRef.current.locked || this.shotActive) return;
+          if (propsRef.current.locked || this.shotActive || (!pressed && !pointer.isDown)) return;
           const dx = x - cue.position.x;
           const dy = y - cue.position.y;
           if (Math.hypot(dx, dy) > 20) {
@@ -113,9 +125,10 @@ export const PoolCanvas = forwardRef<PoolCanvasHandle, Props>(function PoolCanva
 
         fire(power: number) {
           if (!this.aimed || this.shotActive || this.placement || propsRef.current.locked) return;
-          this.report = { firstContact: null, potted: [], pocketByBall: {}, railAfterContact: false, scratch: false };
+          this.report = { firstContact: null, potted: [], pocketByBall: {}, railAfterContact: false, railBallsAfterContact: [], scratch: false };
           this.shotActive = true;
           this.elapsed = 0;
+          this.shotLogs.push(createShotLog(this.balls, this.aim, power));
           propsRef.current.onShotStart(this.balls.map((ball) => ({ ...ball, position: { ...ball.position }, velocity: { ...ball.velocity } })));
           shootCue(this.balls, this.aim, power);
           this.aimed = false;
@@ -129,7 +142,10 @@ export const PoolCanvas = forwardRef<PoolCanvasHandle, Props>(function PoolCanva
             for (const [a, b] of events.collisions) {
               if (this.report.firstContact === null && (a === 0 || b === 0)) this.report.firstContact = a === 0 ? b : a;
             }
-            if (this.report.firstContact !== null && events.rails.length) this.report.railAfterContact = true;
+            if (this.report.firstContact !== null && events.rails.length) {
+              this.report.railAfterContact = true;
+              this.report.railBallsAfterContact?.push(...events.rails);
+            }
             for (const id of events.potted) {
               this.report.potted.push(id);
               if (id === 0) this.report.scratch = true;
@@ -160,6 +176,11 @@ export const PoolCanvas = forwardRef<PoolCanvasHandle, Props>(function PoolCanva
           g.lineStyle(2, 0x2c7a69, 0.35);
           g.lineBetween(225, 44, 225, 456);
           for (const pocket of POCKETS) g.fillStyle(0x050505).fillCircle(pocket.x, pocket.y, 25);
+          if (propsRef.current.selectedPocket !== null) {
+            const pocket = POCKETS[propsRef.current.selectedPocket];
+            g.lineStyle(5, 0xf2d777, 0.95).strokeCircle(pocket.x, pocket.y, 31);
+            g.lineStyle(10, 0xf2d777, 0.18).strokeCircle(pocket.x, pocket.y, 37);
+          }
 
           for (const ball of this.balls) {
             if (ball.potted) continue;
@@ -181,7 +202,8 @@ export const PoolCanvas = forwardRef<PoolCanvasHandle, Props>(function PoolCanva
             const nx = this.aim.x / magnitude;
             const ny = this.aim.y / magnitude;
             g.lineStyle(2, 0xf2d777, 0.7).lineBetween(cue.position.x + nx * 16, cue.position.y + ny * 16, cue.position.x + nx * 105, cue.position.y + ny * 105);
-            g.lineStyle(7, 0xc89b48, 1).lineBetween(cue.position.x - nx * 24, cue.position.y - ny * 24, cue.position.x - nx * 180, cue.position.y - ny * 180);
+            const pull = 24 + propsRef.current.power * 42;
+            g.lineStyle(7, 0xc89b48, 1).lineBetween(cue.position.x - nx * pull, cue.position.y - ny * pull, cue.position.x - nx * (pull + 156), cue.position.y - ny * (pull + 156));
           }
         }
       }

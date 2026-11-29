@@ -16,6 +16,12 @@ export type PhysicsEvents = {
   rails: number[];
 };
 
+export type ShotLog = {
+  initialBalls: Ball[];
+  direction: Vec2;
+  power: number;
+};
+
 const T = gameConfig.table;
 export const PLAY_BOUNDS = { left: 44, right: T.width - 44, top: 44, bottom: T.height - 44 };
 export const POCKETS: Vec2[] = [
@@ -176,4 +182,32 @@ export function shootCue(balls: Ball[], direction: Vec2, power: number): void {
   const magnitude = Math.hypot(direction.x, direction.y) || 1;
   const speed = Math.max(0, Math.min(1, power)) * gameConfig.physics.maxShotSpeed;
   cue.velocity = { x: (direction.x / magnitude) * speed, y: (direction.y / magnitude) * speed };
+}
+
+export function createShotLog(balls: Ball[], direction: Vec2, power: number): ShotLog {
+  return {
+    initialBalls: balls.map((ball) => ({
+      ...ball,
+      position: { ...ball.position },
+      velocity: { ...ball.velocity },
+    })),
+    direction: { ...direction },
+    power: Math.max(0, Math.min(1, power)),
+  };
+}
+
+export function replayShot(log: ShotLog, maxSteps = 120 * 60): { balls: Ball[]; steps: number } {
+  const balls = log.initialBalls.map((ball) => ({
+    ...ball,
+    position: { ...ball.position },
+    velocity: { ...ball.velocity },
+  }));
+  const physics = new DeterministicPhysics();
+  shootCue(balls, log.direction, log.power);
+  let steps = 0;
+  do {
+    physics.step(balls, gameConfig.physics.fixedStep);
+    steps += 1;
+  } while (!allStopped(balls) && steps < maxSteps);
+  return { balls, steps };
 }

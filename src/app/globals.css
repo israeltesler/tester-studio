@@ -208,7 +208,7 @@ h1 {
 .game-shell { padding: .6rem; display: flex; flex-direction: column; }
 .game-topbar {
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
   gap: .55rem;
   align-items: center;
   width: min(100%, 1100px);
@@ -222,16 +222,24 @@ h1 {
   color: var(--gold-light);
   font-size: 1.1rem;
 }
-.turn-card {
+.player-card {
   min-width: 0;
   display: flex;
   flex-direction: column;
   padding: .5rem .75rem;
-  border-inline-start: 2px solid var(--gold);
+  border: 1px solid transparent;
   background: rgba(25,20,14,.8);
+  opacity: .62;
 }
-.turn-card strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.turn-card span { color: var(--muted); font-size: .72rem; }
+.player-card.active {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 18px rgba(214,180,88,.1);
+  opacity: 1;
+}
+.player-card strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-card span { color: var(--muted); font-size: .72rem; }
+.match-center { display: grid; justify-items: center; gap: .25rem; }
+.match-center > span { color: var(--muted); font-size: .62rem; white-space: nowrap; }
 .timer {
   display: grid; place-items: center;
   width: 2.8rem; height: 2.8rem;
@@ -286,8 +294,38 @@ h1 {
   width: 2.4rem;
   writing-mode: vertical-lr;
   direction: rtl;
-  accent-color: var(--gold);
+  appearance: none;
+  background: transparent;
   touch-action: none;
+}
+.power-control input::-webkit-slider-runnable-track {
+  width: .9rem;
+  height: 100%;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 999px;
+  background: linear-gradient(0deg, #278451, #ddbd45 55%, #c33b2f);
+}
+.power-control input::-webkit-slider-thumb {
+  appearance: none;
+  width: 2rem;
+  height: 1.1rem;
+  margin-left: -.6rem;
+  border: 2px solid #fff3c6;
+  border-radius: 999px;
+  background: #17120d;
+  box-shadow: 0 0 10px rgba(242,215,119,.7);
+}
+.power-control input::-moz-range-track {
+  width: .9rem;
+  border-radius: 999px;
+  background: linear-gradient(0deg, #278451, #ddbd45 55%, #c33b2f);
+}
+.power-control input::-moz-range-thumb {
+  width: 2rem;
+  height: 1.1rem;
+  border: 2px solid #fff3c6;
+  border-radius: 999px;
+  background: #17120d;
 }
 .power-control small { text-align: center; color: var(--muted); font-size: .62rem; }
 .pocket-picker {
@@ -335,6 +373,9 @@ h1 {
 
 @media (max-width: 700px) and (orientation: portrait) {
   .game-shell { padding: .5rem; }
+  .game-topbar { gap: .3rem; }
+  .player-card { padding: .4rem; font-size: .72rem; }
+  .match-center > span { font-size: .52rem; }
   .table-stage { align-items: center; }
   .power-control { width: 3.2rem; height: 54vw; max-height: 300px; }
   .pool-canvas { max-height: none; }

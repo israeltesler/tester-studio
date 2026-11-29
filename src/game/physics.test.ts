@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allStopped, canPlaceCue, createRack, DeterministicPhysics, shootCue, type Ball } from "./physics";
+import { allStopped, canPlaceCue, createRack, createShotLog, DeterministicPhysics, replayShot, shootCue, type Ball } from "./physics";
 
 describe("deterministic pool physics", () => {
   it("creates a complete stable rack with cue behind the head line", () => {
@@ -47,5 +47,14 @@ describe("deterministic pool physics", () => {
     const balls = createRack();
     shootCue(balls, { x: 1, y: 0 }, 2);
     expect(balls[0].velocity.x).toBe(1150);
+  });
+
+  it("replays identical shot logs deterministically", () => {
+    const balls = createRack();
+    const log = createShotLog(balls, { x: 1, y: 0.02 }, 0.62);
+    const first = replayShot(log);
+    const second = replayShot(log);
+    expect(second.steps).toBe(first.steps);
+    expect(second.balls).toEqual(first.balls);
   });
 });

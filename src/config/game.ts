@@ -2,6 +2,10 @@ export const gameConfig = {
   brand: { en: "Golden Break", he: "שבירת זהב" },
   defaultLocale: "he" as const,
   turnSeconds: 45,
+  rules: {
+    callPocketEveryShot: false,
+    eightMustContactRailBeforePocket: false,
+  },
   table: { width: 900, height: 500, ballRadius: 12, pocketRadius: 24 },
   physics: {
     fixedStep: 1 / 120,

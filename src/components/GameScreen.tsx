@@ -76,8 +76,14 @@ export function GameScreen({ locale, names, muted, onToggleMute, onEnd, onLobby 
     return () => window.clearInterval(id);
   }, [completeTurn, cuePlaced, handoff, locked, match.winner]);
 
+  useEffect(() => {
+    if (!foul) return;
+    const id = window.setTimeout(() => setFoul(null), 1600);
+    return () => window.clearTimeout(id);
+  }, [foul]);
+
   const fire = () => {
-    if (!aimed || locked || (mustCallPocket(balls, match) && match.calledPocket === null)) return;
+    if (power <= 0 || !aimed || locked || (mustCallPocket(balls, match) && match.calledPocket === null)) return;
     setLocked(true);
     tableRef.current?.shoot(power / 100);
   };
@@ -99,18 +105,32 @@ export function GameScreen({ locale, names, muted, onToggleMute, onEnd, onLobby 
     finishIfWon(next);
   };
 
-  const group = match.groups[match.currentPlayer];
   const callRequired = mustCallPocket(balls, match);
+  const remaining = {
+    solid: balls.filter((ball) => ball.kind === "solid" && !ball.potted).length,
+    stripe: balls.filter((ball) => ball.kind === "stripe" && !ball.potted).length,
+  };
+  const playerGroupLabel = (player: 0 | 1) => {
+    const assigned = match.groups[player];
+    return assigned ? t[assigned === "solid" ? "solids" : "stripes"] : t.openTable;
+  };
 
   return (
     <main className="game-shell">
       <header className="game-topbar">
         <button className="icon-btn" onClick={() => setExitOpen(true)} aria-label={t.exit}>×</button>
-        <div className="turn-card">
-          <strong>{names[match.currentPlayer]}</strong>
-          <span>{group ? t[group === "solid" ? "solids" : "stripes"] : t.openTable}</span>
+        <div className={`player-card ${match.currentPlayer === 0 ? "active" : ""}`}>
+          <strong dir="auto">{names[0]}</strong>
+          <span>{playerGroupLabel(0)}</span>
         </div>
-        <div className={`timer ${seconds <= 10 ? "timer-danger" : ""}`}>{seconds}</div>
+        <div className="match-center">
+          <div className={`timer ${seconds <= 10 ? "timer-danger" : ""}`}>{seconds}</div>
+          <span>{t.remaining}: ● {remaining.solid} · ◐ {remaining.stripe}</span>
+        </div>
+        <div className={`player-card ${match.currentPlayer === 1 ? "active" : ""}`}>
+          <strong dir="auto">{names[1]}</strong>
+          <span>{playerGroupLabel(1)}</span>
+        </div>
         <button className="icon-btn" onClick={onToggleMute} aria-label={muted ? t.muted : t.sound}>{muted ? "♩" : "♪"}</button>
       </header>
 
@@ -121,6 +141,8 @@ export function GameScreen({ locale, names, muted, onToggleMute, onEnd, onLobby 
           <PoolCanvas
             ref={tableRef}
             tableLabel={t.poolTable}
+            power={power / 100}
+            selectedPocket={match.calledPocket}
             locked={locked}
             onAim={setAimed}
             onShotStart={(balls) => { beforeRef.current = balls; setLocked(true); }}
@@ -138,7 +160,7 @@ export function GameScreen({ locale, names, muted, onToggleMute, onEnd, onLobby 
           <input
             aria-label={t.power}
             type="range"
-            min="10"
+            min="0"
             max="100"
             value={power}
             disabled={locked || !aimed}

@@ -1,7 +1,8 @@
 import type { Ball, BallKind } from "./physics";
+import { gameConfig } from "@/config/game";
 
 export type Group = "solid" | "stripe";
-export type Foul = "scratch" | "noContact" | "wrongFirst" | "noRail" | "wrongGroup" | "timeout";
+export type Foul = "scratch" | "noContact" | "wrongFirst" | "noRail" | "wrongGroup" | "wrongPocket" | "timeout";
 export type MatchState = {
   currentPlayer: 0 | 1;
   groups: [Group | null, Group | null];
@@ -17,6 +18,7 @@ export type ShotReport = {
   potted: number[];
   pocketByBall: Record<number, number>;
   railAfterContact: boolean;
+  railBallsAfterContact?: number[];
   scratch: boolean;
   timeout?: boolean;
 };
@@ -48,7 +50,8 @@ export function remainingForPlayer(balls: Ball[], state: MatchState, player = st
 }
 
 export function mustCallPocket(balls: Ball[], state: MatchState): boolean {
-  return state.groups[state.currentPlayer] !== null && remainingForPlayer(balls, state) === 0;
+  return gameConfig.rules.callPocketEveryShot ||
+    (state.groups[state.currentPlayer] !== null && remainingForPlayer(balls, state) === 0);
 }
 
 export function evaluateShot(beforeBalls: Ball[], state: MatchState, report: ShotReport): ShotResult {
@@ -68,7 +71,11 @@ export function evaluateShot(beforeBalls: Ball[], state: MatchState, report: Sho
     } else if (report.scratch) {
       next.winner = other;
       next.winReason = "eightScratch";
-    } else if (state.calledPocket === null || report.pocketByBall[8] !== state.calledPocket) {
+    } else if (
+      state.calledPocket === null ||
+      report.pocketByBall[8] !== state.calledPocket ||
+      (gameConfig.rules.eightMustContactRailBeforePocket && !report.railBallsAfterContact?.includes(8))
+    ) {
       next.winner = other;
       next.winReason = "wrongPocket";
     } else {
@@ -89,6 +96,11 @@ export function evaluateShot(beforeBalls: Ball[], state: MatchState, report: Sho
   ) foul = "wrongFirst";
   else if (!report.railAfterContact && report.potted.length === 0) foul = "noRail";
   else if (ownGroup && pottedKinds.some((kind) => kind !== ownGroup)) foul = "wrongGroup";
+  else if (
+    gameConfig.rules.callPocketEveryShot &&
+    (state.calledPocket === null ||
+      !report.potted.some((id) => id !== 0 && report.pocketByBall[id] === state.calledPocket))
+  ) foul = "wrongPocket";
 
   if (!foul && ownGroup === null) {
     const assigned = pottedKinds.find((kind): kind is Group => kind === "solid" || kind === "stripe");
