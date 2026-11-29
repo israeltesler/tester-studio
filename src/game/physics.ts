@@ -176,11 +176,11 @@ export function allStopped(balls: Ball[]): boolean {
   return balls.every((ball) => ball.potted || length(ball.velocity) < gameConfig.physics.stopSpeed);
 }
 
-export function shootCue(balls: Ball[], direction: Vec2, power: number): void {
+export function shootCue(balls: Ball[], direction: Vec2, power: number, powerMaxMultiplier = 1): void {
   const cue = balls.find((ball) => ball.id === 0);
   if (!cue || cue.potted) return;
   const magnitude = Math.hypot(direction.x, direction.y) || 1;
-  const speed = Math.max(0, Math.min(1, power)) * gameConfig.physics.maxShotSpeed;
+  const speed = Math.max(0, Math.min(1, power)) * gameConfig.physics.maxShotSpeed * powerMaxMultiplier;
   cue.velocity = { x: (direction.x / magnitude) * speed, y: (direction.y / magnitude) * speed };
 }
 

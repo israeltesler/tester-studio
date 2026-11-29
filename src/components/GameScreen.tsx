@@ -2,21 +2,26 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { gameConfig, type Locale } from "@/config/game";
+import type { CueStats } from "@/config/catalog";
 import { translations } from "@/i18n/translations";
 import { PoolCanvas, type PoolCanvasHandle } from "./PoolCanvas";
 import { concede, evaluateShot, initialMatchState, mustCallPocket, type Foul, type MatchState, type ShotReport } from "@/game/rules";
 import { createRack, type Ball } from "@/game/physics";
 
+type TableTheme = { feltColor: number; railAccent: number };
+
 type Props = {
   locale: Locale;
   names: [string, string];
   muted: boolean;
+  cueStats?: CueStats;
+  tableTheme?: TableTheme;
   onToggleMute: () => void;
   onEnd: (winner: string) => void;
   onLobby: () => void;
 };
 
-export function GameScreen({ locale, names, muted, onToggleMute, onEnd, onLobby }: Props) {
+export function GameScreen({ locale, names, muted, cueStats, tableTheme, onToggleMute, onEnd, onLobby }: Props) {
   const t = translations[locale];
   const tableRef = useRef<PoolCanvasHandle>(null);
   const beforeRef = useRef<Ball[]>([]);
@@ -142,6 +147,8 @@ export function GameScreen({ locale, names, muted, onToggleMute, onEnd, onLobby 
             ref={tableRef}
             tableLabel={t.poolTable}
             power={power / 100}
+            cueStats={cueStats}
+            tableTheme={tableTheme}
             selectedPocket={match.calledPocket}
             locked={locked}
             onAim={setAimed}

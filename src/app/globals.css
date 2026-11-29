@@ -50,7 +50,7 @@ button:disabled { cursor: not-allowed; }
   background: #17120d;
   color: var(--gold-light);
 }
-.lobby, .versus-screen, .end-screen {
+.lobby, .versus-screen, .end-screen, .shop-screen {
   position: relative;
   z-index: 1;
   width: min(100% - 2rem, 560px);
@@ -384,3 +384,106 @@ h1 {
   .feature-grid { grid-template-columns: repeat(3, 1fr); }
   .feature-card:last-child { grid-column: auto; }
 }
+
+.account-strip {
+  width: 100%;
+  display: grid;
+  gap: .55rem;
+  margin-bottom: 1rem;
+  padding: .9rem 1rem;
+  border: 1px solid rgba(214,180,88,.2);
+  border-radius: 16px;
+  background: rgba(14,11,8,.86);
+}
+.loadout-chips { display: grid; gap: .25rem; color: var(--muted); font-size: .76rem; }
+.coin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .35rem .8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(214,180,88,.35);
+  background: rgba(25,20,14,.95);
+  font-weight: 800;
+  color: var(--gold-light);
+}
+.coin-icon { color: #e8c46e; }
+.bonus-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .6rem;
+  margin-bottom: .8rem;
+}
+.bonus-btn { font-size: .88rem; min-height: 3rem; }
+.ad-card { min-height: 3rem; }
+.bonus-msg, .auth-copy, .auth-warning, .referral-hint, .shop-message, .muted-copy {
+  color: var(--muted);
+  font-size: .78rem;
+  text-align: center;
+}
+.referral-panel {
+  width: 100%;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px dashed rgba(214,180,88,.28);
+  border-radius: 14px;
+  display: grid;
+  gap: .5rem;
+  text-align: center;
+}
+.auth-btn { width: 100%; }
+
+.shop-screen {
+  align-items: stretch;
+  justify-content: flex-start;
+  padding-top: 4rem;
+  gap: .9rem;
+}
+.shop-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  gap: 1rem;
+}
+.shop-header h1 { font-size: clamp(1.8rem, 8vw, 2.6rem); margin: 0; }
+.shop-tabs {
+  display: flex;
+  gap: .45rem;
+  width: 100%;
+}
+.shop-tabs button {
+  flex: 1;
+  min-height: 2.6rem;
+  border: 1px solid rgba(214,180,88,.22);
+  border-radius: 999px;
+  background: rgba(16,12,9,.92);
+  color: var(--muted);
+}
+.shop-tabs button.active {
+  color: #1b1307;
+  border-color: transparent;
+  background: linear-gradient(135deg, #f0d477, #a87927);
+}
+.shop-grid {
+  width: 100%;
+  display: grid;
+  gap: .7rem;
+}
+.shop-card {
+  padding: 1rem;
+  border: 1px solid rgba(214,180,88,.18);
+  border-radius: 16px;
+  background: rgba(17,13,10,.92);
+}
+.shop-card.equipped { border-color: var(--gold); box-shadow: inset 0 0 0 1px rgba(214,180,88,.15); }
+.shop-card h3 { margin: 0 0 .5rem; font-size: 1.05rem; }
+.stat-line { margin: 0 0 .6rem; padding: 0; list-style: none; color: var(--muted); font-size: .74rem; display: flex; gap: .7rem; flex-wrap: wrap; }
+.price { color: var(--gold-light); font-weight: 800; margin: .2rem 0 .7rem; }
+.shop-actions { display: flex; gap: .5rem; }
+.skin-swatch { height: 3.2rem; border-radius: 10px; margin-bottom: .5rem; border: 1px solid rgba(255,255,255,.08); }
+.stakes-card { width: 100%; }
+.unlocked-badge { color: #7fd6a8; font-weight: 700; }
+.loadout-summary { width: 100%; text-align: center; color: var(--muted); font-size: .75rem; margin-top: .5rem; }
+.feature-card:not(:disabled) { color: var(--cream); cursor: pointer; }
